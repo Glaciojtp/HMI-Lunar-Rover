@@ -20,6 +20,8 @@
  *   7. Potencia WiFi reducida, sin AP propio y con telemetria de baja frecuencia.
  *   8. Limite de angulo [10, 170]: un pulso fuera de rango deja al servo forzando
  *      contra su tope mecanico, consumiendo corriente de bloqueo.
+ *   9. En un pivote (lados en sentidos opuestos) los motores esperan en cero hasta que
+ *      los servos llegan a su angulo: servos y motores no arrancan juntos.
  *   Esto reduce el pico pero no reemplaza una alimentacion correcta: ver
  *   03_Documentacion_y_Guias/Esquematicos/ESQUEMATICO_NANO_ESP32.md.
  *
@@ -262,10 +264,28 @@ void pararMotores(uint32_t ahora) {
   }
 }
 
+// Giro en el lugar: los dos lados piden sentidos opuestos.
+bool pivotePedido() {
+  return (objetivoMotor[0] > 0 && objetivoMotor[1] < 0) || (objetivoMotor[0] < 0 && objetivoMotor[1] > 0);
+}
+
+bool servosEnPosicion() {
+  for (int i = 0; i < 4; i++) {
+    if (aplicadoServo[i] != objetivoServo[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void actualizarMotores(uint32_t ahora) {
+  // En un pivote los motores esperan en cero hasta que las cuatro esquinas lleguen a su
+  // angulo. Sin esto la traccion llega a la consigna antes que los servos (rampa de unos
+  // 380 ms contra unos 600 ms de servo) y el rover gira por derrape o se traba.
+  bool esperarRuedas = pivotePedido() && !servosEnPosicion();
   for (int lado = 0; lado < 2; lado++) {
     int aplicado = aplicadoMotor[lado];
-    int objetivo = objetivoMotor[lado];
+    int objetivo = esperarRuedas ? 0 : objetivoMotor[lado];
     if (aplicado == objetivo) {
       continue;
     }

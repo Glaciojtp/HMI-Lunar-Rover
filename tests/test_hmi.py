@@ -1,5 +1,6 @@
 """Pruebas de la logica de las dos HMI. Las de interfaz requieren Tkinter y se omiten sin el."""
 
+import math
 import queue
 import sys
 import threading
@@ -96,7 +97,7 @@ class TestCinematica(unittest.TestCase):
 
     def test_direccion_sola_orienta_ruedas_sin_mover_motores(self):
         for tecla, servos in (("a", (120, 120, 60, 60)), ("d", (60, 60, 120, 120)),
-                              ("q", (45, 135, 135, 45)), ("e", (45, 135, 135, 45))):
+                              ("q", hmi.SERVOS_PIVOTE), ("e", hmi.SERVOS_PIVOTE)):
             etiqueta, c = self.consigna(tecla)
             self.assertEqual((c.izq, c.der, c.servos), (0, 0, servos), tecla)
             self.assertIn("detenido", etiqueta)
@@ -119,11 +120,52 @@ class TestCinematica(unittest.TestCase):
 
     def test_pivote_con_traccion(self):
         etiqueta, c = self.consigna("q", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, (45, 135, 135, 45)))
+        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, hmi.SERVOS_PIVOTE))
         self.assertEqual(etiqueta, "AVANCE + PIVOTE IZQ")
         self.assertEqual(self.motores("e", "w"), (200, -100))
         self.assertEqual(self.motores("q", "s"), (200, -100))
         self.assertEqual(self.motores("e", "s"), (-200, 100))
+
+    # Geometria del pivote. Convencion: x a la derecha, y hacia adelante, centro del chasis
+    # en el origen; un angulo de servo mayor que 90 orienta la rueda hacia la izquierda.
+    @staticmethod
+    def rumbo(angulo):
+        fi = math.radians(angulo - hmi.ANGULO_CENTRO)
+        return -math.sin(fi), math.cos(fi)
+
+    @staticmethod
+    def ruedas():
+        l, w = hmi.SEMI_BATALLA_M, hmi.SEMI_TROCHA_M
+        return {"S1": (-w, l), "S2": (w, l), "S3": (-w, -l), "S4": (w, -l)}
+
+    def test_pivote_deja_cada_esquina_tangente_a_su_circulo(self):
+        # Con 45/135 y la geometria del repositorio, cada esquina queda 5,7 grados fuera
+        # de la tangente. El redondeo a grados enteros admite hasta 0,5 grados.
+        servos = self.consigna("q")[1].servos
+        for (nombre, (x, y)), angulo in zip(self.ruedas().items(), servos):
+            rx, ry = self.rumbo(angulo)
+            desvio = math.degrees(math.asin(abs(rx * x + ry * y) / math.hypot(x, y)))
+            self.assertLessEqual(desvio, 0.5, nombre)
+
+    def test_pivote_todas_las_ruedas_empujan_en_el_mismo_sentido_de_giro(self):
+        # Momento de cada rueda respecto del centro: positivo es antihorario. Con ruedas
+        # radiales el momento es nulo y el rover se traba.
+        for teclas_pivote, signo in ((("q", "w"), 1), (("e", "w"), -1), (("q", "s"), -1)):
+            c = self.consigna(*teclas_pivote)[1]
+            angulos = dict(zip(("S1", "S2", "S3", "S4"), c.servos))
+            ruedas = {**self.ruedas(), "M_izq": (-hmi.SEMI_TROCHA_M, 0.0), "M_der": (hmi.SEMI_TROCHA_M, 0.0)}
+            for nombre, (x, y) in ruedas.items():
+                rx, ry = self.rumbo(angulos.get(nombre, hmi.ANGULO_CENTRO))
+                pwm = c.izq if x < 0 else c.der
+                momento = x * pwm * ry - y * pwm * rx
+                r = math.hypot(x, y)
+                self.assertGreater(signo * momento / (abs(pwm) * r), 0.99, (teclas_pivote, nombre))
+
+    def test_angulos_de_pivote_segun_la_geometria(self):
+        self.assertEqual(hmi.angulos_pivote(0.18, 0.18), (45, 135, 135, 45))
+        self.assertEqual(hmi.angulos_pivote(0.22, 0.18), (39, 141, 141, 39))
+        a = hmi.angulos_pivote(10.0, 0.01)
+        self.assertTrue(all(hmi.ANGULO_MIN <= x <= hmi.ANGULO_MAX for x in a))
 
     def test_w_y_s_juntas_se_anulan(self):
         _, c = self.consigna("w", "s", "a")

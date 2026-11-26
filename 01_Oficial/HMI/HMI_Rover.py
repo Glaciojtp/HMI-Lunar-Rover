@@ -42,6 +42,12 @@ ANGULO_MAX = 170
 ANGULO_CENTRO = 90
 FACTOR_GIRO = 0.7  # Rueda interior en giro Ackermann
 
+# Geometria del chasis para el pivote, con el centro del chasis como origen.
+# SUPUESTO, no medido en el rover: valores del simulador cinematico anterior
+# (04_Deprecado/HMI/Debug_V2_x/simulador_cinematico_rover.py). Medir y corregir.
+SEMI_BATALLA_M = 0.22  # Del centro al eje de las ruedas delanteras (y traseras)
+SEMI_TROCHA_M = 0.18   # Del centro a la linea de ruedas de un lado
+
 MODOS = ("ACKERMANN", "CRAB", "MANUAL")
 
 CAUSAS_RESET = {
@@ -122,6 +128,22 @@ def parsear_linea(linea):
 # =============================================================================
 # Cinematica de direccion y traccion
 # =============================================================================
+def angulos_pivote(semi_batalla=SEMI_BATALLA_M, semi_trocha=SEMI_TROCHA_M):
+    """Angulos S1..S4 para girar sobre el centro del chasis.
+
+    Cada esquina queda tangente al circulo que pasa por ella, es decir perpendicular a
+    la recta que la une con el centro. Un angulo mayor que 90 orienta la rueda hacia la
+    izquierda: delanteras hacia adentro y traseras hacia afuera, formando un circulo.
+    """
+    giro = round(math.degrees(math.atan2(semi_batalla, semi_trocha)))
+    hacia_derecha = limitar(ANGULO_CENTRO - giro, ANGULO_MIN, ANGULO_MAX)
+    hacia_izquierda = limitar(ANGULO_CENTRO + giro, ANGULO_MIN, ANGULO_MAX)
+    return hacia_derecha, hacia_izquierda, hacia_izquierda, hacia_derecha
+
+
+SERVOS_PIVOTE = angulos_pivote()
+
+
 def calcular_consigna(teclas, modo, pot_izq, pot_der, servos_manual, invertir_servos=False,
                       invertir_izq=False, invertir_der=False):
     """Traduce las teclas activas en una consigna. Devuelve (etiqueta, Consigna).
@@ -146,9 +168,9 @@ def calcular_consigna(teclas, modo, pot_izq, pot_der, servos_manual, invertir_se
     # Direccion: angulos de servo y factor de potencia por lado (izq, der)
     direccion, servos, factor = None, orientar(centro), (1.0, 1.0)
     if teclas.get("q"):
-        direccion, servos, factor = "PIVOTE IZQ", orientar((45, 135, 135, 45)), (-1.0, 1.0)
+        direccion, servos, factor = "PIVOTE IZQ", orientar(SERVOS_PIVOTE), (-1.0, 1.0)
     elif teclas.get("e"):
-        direccion, servos, factor = "PIVOTE DER", orientar((45, 135, 135, 45)), (1.0, -1.0)
+        direccion, servos, factor = "PIVOTE DER", orientar(SERVOS_PIVOTE), (1.0, -1.0)
     elif teclas.get("a"):
         direccion = "IZQUIERDA"
         if modo == "CRAB":
