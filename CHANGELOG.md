@@ -24,6 +24,7 @@ Diagnostico completo en `03_Documentacion_y_Guias/Simulaciones/pivote-2026-11-26
 - Sin cambios de protocolo: `VERSION_FW` sigue en v3.0.
 
 #### HMI
+- `VERSION_HMI` pasa a `v3.2-pivote` para distinguir la ventana de la de `main` en la prerelease de prueba `prueba-pivote-2026-11-30`.
 - Angulos de pivote calculados con `angulos_pivote()` a partir de `SEMI_BATALLA_M` y `SEMI_TROCHA_M`, tangentes al circulo de cada esquina. Con las medidas supuestas (220 y 180 mm, sin medir en el rover) pasan de 45/135 a 39/141.
 
 #### Pruebas

@@ -30,7 +30,7 @@ try:
 except ImportError:
     tk = None
 
-VERSION_HMI = "v3.1"
+VERSION_HMI = "v3.2-pivote"  # Prueba del arreglo de pivote, rama fix/pivote
 VERSION_FIRMWARE = "v3.0"  # Version del protocolo de las placas
 BAUDIOS = 115200
 PERIODO_ENVIO_S = 0.05  # 20 Hz. El transmisor frena si deja de recibir durante 500 ms
