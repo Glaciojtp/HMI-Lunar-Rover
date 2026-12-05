@@ -25,10 +25,10 @@ try:
 except ImportError:
     tk = None
 
-from HMI_Rover import (ANGULO_CENTRO, ANGULO_MAX, ANGULO_MIN, CAUSA_BROWNOUT, CAUSAS_RESET, COLOR_ACENTO, COLOR_BOTON,
+from HMI_Rover import (ANGULO_MAX, ANGULO_MIN, CAUSA_BROWNOUT, CAUSAS_RESET, COLOR_ACENTO, COLOR_BOTON,
                        COLOR_FONDO, COLOR_TARJETA, COLOR_TENUE, COLOR_TEXTO, ESTADOS_EJECUTOR, FUENTE, FUENTE_DATOS,
-                       PERIODO_ENVIO_S, PWM_MAX, VERSION_HMI, Consigna, EnlaceSerie, PanelSenales, boton, listar_puertos,
-                       parsear_linea, serial, tarjeta)
+                       PERIODO_ENVIO_S, PWM_MAX, SERVOS_ADELANTE, VERSION_HMI, Consigna, EnlaceSerie, PanelSenales, boton,
+                       listar_puertos, parsear_linea, serial, tarjeta)
 
 VENTANA_S = 20.0            # Tiempo visible en las graficas
 ESPERA_PERDIDA_S = 1.0      # Una trama sin respuesta tras este tiempo cuenta como perdida
@@ -316,7 +316,7 @@ class HMIRoverDebug:
 
         self.izq = tk.IntVar(value=0)
         self.der = tk.IntVar(value=0)
-        self.angulos = [tk.IntVar(value=ANGULO_CENTRO) for _ in range(4)]
+        self.angulos = [tk.IntVar(value=a) for a in SERVOS_ADELANTE]
         self.perfil = tk.StringVar(value="Manual")
         self.emitir = tk.BooleanVar(value=False)
         self.ver_flujo = tk.BooleanVar(value=False)
@@ -518,8 +518,8 @@ class HMIRoverDebug:
         self.perfil.set("Manual")
         self.izq.set(0)
         self.der.set(0)
-        for v in self.angulos:
-            v.set(ANGULO_CENTRO)
+        for v, adelante in zip(self.angulos, SERVOS_ADELANTE):
+            v.set(adelante)
         self._consigna_manual()
         self._parada_pendiente.set()
         self.registrar("SYS", "PARADA solicitada.")

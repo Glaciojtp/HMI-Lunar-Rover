@@ -15,6 +15,17 @@ Un solo archivo activo por pieza, editado en el lugar. Los experimentos van en r
 
 ## Historial de Versiones
 
+### [Sin publicar] - 2026-12-05 (rama `fix/pivote`, verificado en PC, pendiente de prueba en el rover)
+
+#### HMI
+- Angulos de direccion medidos en el rover por el equipo: adelante `73,75,75,75` (S1..S4) y pivote `24,123,128,25`. Reemplazan al 90 comun y al pivote `45,135,135,45`.
+- Ackermann (+-30) y cangrejo (+-45) se calculan desde el adelante de cada servo. "Invertir direccion" refleja respecto de ese adelante y no de 90.
+- Reposo, "Centrar servos", los sliders de MANUAL y la HMI debug arrancan en el adelante medido. El dibujo del rover muestra el giro respecto de ese adelante.
+- Sin cambios de firmware ni de protocolo. El failsafe del ejecutor sigue centrando en 90.
+
+#### Revertido
+- El arreglo de pivote del 2026-11-26 (espera de motores en el ejecutor, angulos tangentes, informe y simulacion): el fallo era de hardware.
+
 ### [v3.1] - 2026-11-06 (logica verificada en PC, mando pendiente de prueba en el rover)
 
 #### HMI

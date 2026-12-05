@@ -39,8 +39,18 @@ TELEMETRIA_VIGENTE_S = 1.0
 PWM_MAX = 255
 ANGULO_MIN = 10
 ANGULO_MAX = 170
-ANGULO_CENTRO = 90
+ANGULO_CENTRO = 90  # Centro nominal del protocolo. El ejecutor centra aca en el failsafe
 FACTOR_GIRO = 0.7  # Rueda interior en giro Ackermann
+
+# Angulos S1..S4 medidos en el rover por el equipo (2026-12-05), con los sliders de MANUAL.
+# "Adelante" no es 90: con la calibracion del ejecutor (SERVO_TICKS_0/180) 90 sale en
+# unos 1709 us y el neutro del servo (1500 us) queda cerca de 70. Si se recalibran los
+# pulsos del ejecutor, estos numeros cambian.
+SERVOS_ADELANTE = (73, 75, 75, 75)
+SERVOS_PIVOTE = (24, 123, 128, 25)
+# Giros respecto de SERVOS_ADELANTE. Mayor angulo = rueda hacia la izquierda.
+GIRO_ACKERMANN = 30
+GIRO_CRAB = 45
 
 MODOS = ("ACKERMANN", "CRAB", "MANUAL")
 
@@ -72,7 +82,7 @@ def limitar(valor, minimo, maximo):
 class Consigna:
     izq: int = 0
     der: int = 0
-    servos: tuple = (ANGULO_CENTRO, ANGULO_CENTRO, ANGULO_CENTRO, ANGULO_CENTRO)
+    servos: tuple = SERVOS_ADELANTE
 
     def linea(self):
         izq = limitar(self.izq, -PWM_MAX, PWM_MAX)
@@ -133,12 +143,19 @@ def calcular_consigna(teclas, modo, pot_izq, pot_der, servos_manual, invertir_se
       - Q + W gira en el lugar hacia la izquierda y E + W hacia la derecha. Con S, al reves.
     Prioridad de direccion si hay varias apretadas: Q, E, A, D.
     """
-    centro = (ANGULO_CENTRO,) * 4
+    centro = SERVOS_ADELANTE
+
+    def girar(delanteras, traseras):
+        """Angulos desplazados desde adelante: un giro para S1/S2 y otro para S3/S4."""
+        return tuple(limitar(c + g, ANGULO_MIN, ANGULO_MAX)
+                     for c, g in zip(centro, (delanteras, delanteras, traseras, traseras)))
 
     def orientar(angulos):
         if modo == "MANUAL":
             return tuple(servos_manual)
-        return tuple(180 - a for a in angulos) if invertir_servos else angulos
+        if invertir_servos:  # Espejo respecto de adelante de cada servo
+            return tuple(limitar(2 * c - a, ANGULO_MIN, ANGULO_MAX) for c, a in zip(centro, angulos))
+        return tuple(angulos)
 
     if teclas.get("space"):
         return "PARADA", Consigna(0, 0, tuple(servos_manual) if modo == "MANUAL" else centro)
@@ -146,21 +163,21 @@ def calcular_consigna(teclas, modo, pot_izq, pot_der, servos_manual, invertir_se
     # Direccion: angulos de servo y factor de potencia por lado (izq, der)
     direccion, servos, factor = None, orientar(centro), (1.0, 1.0)
     if teclas.get("q"):
-        direccion, servos, factor = "PIVOTE IZQ", orientar((45, 135, 135, 45)), (-1.0, 1.0)
+        direccion, servos, factor = "PIVOTE IZQ", orientar(SERVOS_PIVOTE), (-1.0, 1.0)
     elif teclas.get("e"):
-        direccion, servos, factor = "PIVOTE DER", orientar((45, 135, 135, 45)), (1.0, -1.0)
+        direccion, servos, factor = "PIVOTE DER", orientar(SERVOS_PIVOTE), (1.0, -1.0)
     elif teclas.get("a"):
         direccion = "IZQUIERDA"
         if modo == "CRAB":
-            servos = orientar((135, 135, 135, 135))
+            servos = orientar(girar(GIRO_CRAB, GIRO_CRAB))
         else:
-            servos, factor = orientar((120, 120, 60, 60)), (FACTOR_GIRO, 1.0)
+            servos, factor = orientar(girar(GIRO_ACKERMANN, -GIRO_ACKERMANN)), (FACTOR_GIRO, 1.0)
     elif teclas.get("d"):
         direccion = "DERECHA"
         if modo == "CRAB":
-            servos = orientar((45, 45, 45, 45))
+            servos = orientar(girar(-GIRO_CRAB, -GIRO_CRAB))
         else:
-            servos, factor = orientar((60, 60, 120, 120)), (1.0, FACTOR_GIRO)
+            servos, factor = orientar(girar(-GIRO_ACKERMANN, GIRO_ACKERMANN)), (1.0, FACTOR_GIRO)
 
     # Traccion: solo W y S
     sentido = (1 if teclas.get("w") else 0) - (1 if teclas.get("s") else 0)
@@ -476,7 +493,7 @@ class HMIRover:
         self.modo = tk.StringVar(value="ACKERMANN")
         self.pot_izq = tk.IntVar(value=150)
         self.pot_der = tk.IntVar(value=150)
-        self.angulos = [tk.IntVar(value=ANGULO_CENTRO) for _ in range(4)]
+        self.angulos = [tk.IntVar(value=a) for a in SERVOS_ADELANTE]
         self.inv_servos = tk.BooleanVar(value=False)
         self.inv_izq = tk.BooleanVar(value=False)
         self.inv_der = tk.BooleanVar(value=False)
@@ -658,8 +675,8 @@ class HMIRover:
         self.recalcular()
 
     def centrar_servos(self):
-        for var in self.angulos:
-            var.set(ANGULO_CENTRO)
+        for var, adelante in zip(self.angulos, SERVOS_ADELANTE):
+            var.set(adelante)
         self.recalcular()
 
     def parada_emergencia(self):
@@ -766,18 +783,19 @@ class HMIRover:
         cx, cy = 115, 105
         c.create_rectangle(cx - 34, cy - 56, cx + 34, cy + 56, fill="#1e293b", outline=COLOR_ACENTO, width=2)
         c.create_text(cx, cy, text="ROCKER\nBOGIE", fill=COLOR_ACENTO, font=(FUENTE, 8, "bold"), justify="center")
-        s1, s2, s3, s4 = consigna.servos
+        # Giro de cada rueda respecto de su posicion "adelante"
+        s1, s2, s3, s4 = (a - ade for a, ade in zip(consigna.servos, SERVOS_ADELANTE))
         ruedas = (
             (cx - 60, cy - 52, s1, consigna.izq), (cx + 60, cy - 52, s2, consigna.der),
-            (cx - 60, cy, 90, consigna.izq), (cx + 60, cy, 90, consigna.der),
+            (cx - 60, cy, 0, consigna.izq), (cx + 60, cy, 0, consigna.der),
             (cx - 60, cy + 52, s3, consigna.izq), (cx + 60, cy + 52, s4, consigna.der),
         )
         for x, y, angulo, pwm in ruedas:
             self._dibujar_rueda(x, y, angulo, pwm)
 
-    def _dibujar_rueda(self, x, y, angulo, pwm):
+    def _dibujar_rueda(self, x, y, giro, pwm):
         color = "#34d399" if pwm > 0 else ("#f97316" if pwm < 0 else "#64748b")
-        tita = math.radians(90.0 - angulo)
+        tita = math.radians(-giro)
         cos_t, sin_t = math.cos(tita), math.sin(tita)
         puntos = []
         for lx, ly in ((-7, -13), (7, -13), (7, 13), (-7, 13)):

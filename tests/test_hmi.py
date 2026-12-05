@@ -93,33 +93,38 @@ class TestCinematica(unittest.TestCase):
 
     def test_reposo_centra_servos_y_para_motores(self):
         self.assertEqual(self.consigna()[1], hmi.Consigna())
+        self.assertEqual(self.consigna()[1].linea(), "CMD,0,0,73,75,75,75\n")
+
+    def test_angulos_medidos_en_el_rover(self):
+        self.assertEqual(hmi.SERVOS_ADELANTE, (73, 75, 75, 75))
+        self.assertEqual(self.consigna("q")[1].linea(), "CMD,0,0,24,123,128,25\n")
 
     def test_direccion_sola_orienta_ruedas_sin_mover_motores(self):
-        for tecla, servos in (("a", (120, 120, 60, 60)), ("d", (60, 60, 120, 120)),
-                              ("q", (45, 135, 135, 45)), ("e", (45, 135, 135, 45))):
+        for tecla, servos in (("a", (103, 105, 45, 45)), ("d", (43, 45, 105, 105)),
+                              ("q", (24, 123, 128, 25)), ("e", (24, 123, 128, 25))):
             etiqueta, c = self.consigna(tecla)
             self.assertEqual((c.izq, c.der, c.servos), (0, 0, servos), tecla)
             self.assertIn("detenido", etiqueta)
         _, c = self.consigna("a", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (0, 0, (135,) * 4))
+        self.assertEqual((c.izq, c.der, c.servos), (0, 0, (118, 120, 120, 120)))
 
     def test_giro_ackermann_con_traccion(self):
         _, c = self.consigna("a", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (140, 100, (120, 120, 60, 60)))
+        self.assertEqual((c.izq, c.der, c.servos), (140, 100, (103, 105, 45, 45)))
         _, c = self.consigna("d", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (200, 70, (60, 60, 120, 120)))
+        self.assertEqual((c.izq, c.der, c.servos), (200, 70, (43, 45, 105, 105)))
         _, c = self.consigna("a", "s")
-        self.assertEqual((c.izq, c.der, c.servos), (-140, -100, (120, 120, 60, 60)))
+        self.assertEqual((c.izq, c.der, c.servos), (-140, -100, (103, 105, 45, 45)))
 
     def test_cangrejo_con_traccion(self):
         _, c = self.consigna("a", "w", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (200, 100, (135,) * 4))
+        self.assertEqual((c.izq, c.der, c.servos), (200, 100, (118, 120, 120, 120)))
         _, c = self.consigna("d", "s", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (-200, -100, (45,) * 4))
+        self.assertEqual((c.izq, c.der, c.servos), (-200, -100, (28, 30, 30, 30)))
 
     def test_pivote_con_traccion(self):
         etiqueta, c = self.consigna("q", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, (45, 135, 135, 45)))
+        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, (24, 123, 128, 25)))
         self.assertEqual(etiqueta, "AVANCE + PIVOTE IZQ")
         self.assertEqual(self.motores("e", "w"), (200, -100))
         self.assertEqual(self.motores("q", "s"), (200, -100))
@@ -131,7 +136,7 @@ class TestCinematica(unittest.TestCase):
 
     def test_prioridad_de_direccion(self):
         self.assertEqual(self.motores("a", "q", "w"), (-200, 100))
-        self.assertEqual(self.consigna("a", "d")[1].servos, (120, 120, 60, 60))
+        self.assertEqual(self.consigna("a", "d")[1].servos, (103, 105, 45, 45))
 
     def test_espacio_prevalece(self):
         self.assertEqual(self.consigna("w", "space")[1], hmi.Consigna())
@@ -142,7 +147,8 @@ class TestCinematica(unittest.TestCase):
     def test_inversiones(self):
         _, c = self.consigna("w", invertir_izq=True)
         self.assertEqual((c.izq, c.der), (-200, 100))
-        self.assertEqual(self.consigna("a", invertir_servos=True)[1].servos, (60, 60, 120, 120))
+        self.assertEqual(self.consigna("a", invertir_servos=True)[1].servos, (43, 45, 105, 105))
+        self.assertEqual(self.consigna("q", invertir_servos=True)[1].servos, (122, 27, 22, 125))
         _, c = self.consigna("q", "w", invertir_der=True)
         self.assertEqual((c.izq, c.der), (-200, -100))
 
@@ -354,7 +360,7 @@ class TestInterfaces(unittest.TestCase):
         self.bombear(1.0)
         comandos = [x for x in self.puerto.escrito if x.startswith("CMD")]
         self.assertGreaterEqual(len(comandos), 15)  # Antes solo se enviaba al cambiar la tecla
-        self.assertTrue(all(x == "CMD,180,170,90,90,90,90\n" for x in comandos))
+        self.assertTrue(all(x == "CMD,180,170,73,75,75,75\n" for x in comandos))
 
         self.puerto.lineas.put("ID:NANO_ESP32:TX:v3.0")
         self.puerto.lineas.put("LINK,1,1,50")

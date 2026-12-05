@@ -2,7 +2,7 @@
 
 Lectura obligatoria al iniciar una sesion, junto con `AGENTS.md` y `CHANGELOG.md`. Actualizar al terminar cada bloque de trabajo. Sin emojis.
 
-Ultima actualizacion: 2026-11-06.
+Ultima actualizacion: 2026-12-05 (rama `fix/pivote`).
 
 ## Estado
 
@@ -16,11 +16,13 @@ Ultima actualizacion: 2026-11-06.
 ## Tareas inmediatas
 
 1. Probar en el rover el mando v3.1: direccion sola sin movimiento, `A`/`D` + `W`/`S`, y pivote con `Q`/`E` + `W`/`S`.
-2. Si el pivote no gira con los motores en marcha (la HMI muestra PWM aplicado distinto de cero), revisar los angulos de pivote en `calcular_consigna`: con ruedas radiales en vez de tangenciales el rover se traba.
-3. Release v3.1 publicada a mano el 2026-11-06 (Actions bloqueado por un problema de facturacion de la cuenta). Cuando se destrabe, las siguientes las arma `.github/workflows/release.yml`.
-4. Confirmar el modelo de servo. Determina la corriente del riel de servos: MG996R requiere un regulador de al menos 10 A.
-5. Vigilar la temperatura de los L9110S en rampa: cada canal maneja un motor y admite unos 0,8 A continuos.
-6. Si vuelven los reinicios, seguir la tabla de diagnostico del esquematico y anotarlo aca.
+2. Pivote: fallaba por hardware, no por software (confirmado por el equipo el 2026-12-05). Se revirtio el arreglo de software de la rama `fix/pivote` (espera de motores en el ejecutor y angulos tangentes). La prerelease `prueba-pivote-2026-11-30` de GitHub quedo obsoleta: borrarla.
+3. Angulos medidos en el rover cargados en la HMI (rama `fix/pivote`): adelante `73,75,75,75`, pivote `24,123,128,25`. Probarlos con la HMI de la rama; no hace falta flashear.
+4. Calibracion de pulsos del ejecutor: `SERVO_TICKS_0 = 150` y `SERVO_TICKS_180 = 550` dan 732 a 2686 us, con 90 en 1709 us en vez de 1500 us. Con el limite [10, 170] salen 840 a 2573 us: no llega al extremo bajo de un servo de 500 a 2500 us (unos 30 grados perdidos) y desde 163 empuja contra el tope alto. Medir el pulso minimo y maximo del probador de servos y recalibrar; los angulos medidos cambian de numero al recalibrar (adelante pasaria a unos 92-94).
+5. Release v3.1 publicada a mano el 2026-11-06 (Actions bloqueado por un problema de facturacion de la cuenta). Cuando se destrabe, las siguientes las arma `.github/workflows/release.yml`.
+6. Confirmar el modelo de servo. Determina la corriente del riel de servos: MG996R requiere un regulador de al menos 10 A.
+7. Vigilar la temperatura de los L9110S en rampa: cada canal maneja un motor y admite unos 0,8 A continuos.
+8. Si vuelven los reinicios, seguir la tabla de diagnostico del esquematico y anotarlo aca.
 
 ## Configuracion validada en el rover (2026-11-06)
 
