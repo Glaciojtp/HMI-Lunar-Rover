@@ -15,7 +15,7 @@ Un solo archivo activo por pieza, editado en el lugar. Los experimentos van en r
 
 ## Historial de Versiones
 
-### [Sin publicar] - 2026-12-05 (rama `fix/pivote`, verificado en PC, pendiente de prueba en el rover)
+### [v3.1.1] - 2026-12-05 (etiqueta `estable-2026-12-05`, verificado en PC, pendiente de prueba en el rover)
 
 #### HMI
 - Angulos de direccion medidos en el rover por el equipo: adelante `73,75,75,75` (S1..S4) y pivote `24,123,128,25`. Reemplazan al 90 comun y al pivote `45,135,135,45`.
