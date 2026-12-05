@@ -8,10 +8,10 @@ Ultima actualizacion: 2026-12-05 (rama `exp/servos-microsegundos`).
 
 | Item | Estado |
 |---|---|
-| Version activa | v3.1 (HMI). Firmwares y protocolo v3.0. En prueba: HMI v3.2 y firmwares v3.1 (rama `exp/servos-microsegundos`) |
+| Version activa | HMI v3.2 y firmwares v3.1 (rama `exp/servos-microsegundos`, prerelease `prueba-servos-us-2026-12-05`). Ultima release oficial: v3.1 |
 | Pruebas en PC (`tests/`) | Pasan |
 | Compilacion con el nucleo ESP32 real | Pasa en CI (`arduino:esp32:nano_nora`). v3.1 compilada en local el 2026-12-05 |
-| Prueba en hardware | v3.0 funciona en el rover con L9110S (informado por el equipo el 2026-11-06). El mando v3.1 esta pendiente de prueba |
+| Prueba en hardware | HMI v3.2 con firmwares v3.1 funciona correctamente en el rover (informado por el equipo el 2026-12-05). v3.0 funcionaba con L9110S (2026-11-06) |
 
 ## Version estable de respaldo
 
@@ -21,16 +21,16 @@ Cada cambio que hay que probar en el rover va en una rama y deja marcado el ulti
 |---|---|
 | Estado estable actual | Etiqueta `estable-2026-12-05` (rama `fix/pivote`): firmwares v3.0, los que ya estan flasheados en el rover, y HMI v3.1.1 con los angulos medidos `73,75,75,75` / `24,123,128,25` |
 | Ultima release publicada | Etiqueta `v3.1` en `main`: HMI v3.1 y firmwares v3.0 |
-| En prueba | Rama `exp/servos-microsegundos`: firmwares v3.1 (pulsos calibrados en us) y HMI v3.2 |
+| Validado en el rover | Rama `exp/servos-microsegundos`: firmwares v3.1 (pulsos calibrados en us) y HMI v3.2, validados por el equipo el 2026-12-05. Pasa a ser la referencia estable una vez unida a `main` |
 
 Volver al estado estable si algo falla en la prueba: `git checkout estable-2026-12-05`, flashear los dos firmwares de esa etiqueta y abrir su HMI. HMI y firmwares van en pareja: la HMI v3.2 con firmwares v3.0, o al reves, deja las ruedas unos 19 grados corridas. La HMI avisa en el semaforo del transmisor si la version de la placa no coincide, pero no puede ver la version del ejecutor: flashear siempre las dos placas juntas.
 
 ## Tareas inmediatas
 
-1. Probar en el rover el mando v3.1: direccion sola sin movimiento, `A`/`D` + `W`/`S`, y pivote con `Q`/`E` + `W`/`S`.
-2. Pivote: fallaba por hardware, no por software (confirmado por el equipo el 2026-12-05). Se revirtio el arreglo de software de la rama `fix/pivote` (espera de motores en el ejecutor y angulos tangentes). La prerelease `prueba-pivote-2026-11-30` de GitHub quedo obsoleta: borrarla.
-3. Angulos medidos en el rover (2026-12-05): con firmware v3.0, adelante `73,75,75,75` y pivote `24,123,128,25` (etiqueta `estable-2026-12-05`). Con firmware v3.1 son los mismos pulsos: adelante `92,94,94,94` y pivote `44,141,146,45`.
-4. Probar la calibracion en us (rama `exp/servos-microsegundos`). Prerelease en GitHub `prueba-servos-us-2026-12-05` con los dos pares: HMI v3.2 + firmwares v3.1 (nuevo) y HMI v3.1.1 + firmwares v3.0 (estable). flashear los dos firmwares v3.1, abrir la HMI v3.2 y verificar que con la HMI en reposo las ruedas quedan derechas, que el pivote queda igual que con la HMI estable, que el rango de los sliders llega mas cerca de los extremos y que ningun servo zumba contra el tope en 10 o en 170. Antes la calibracion (ticks 150 a 550) daba 732 a 2686 us, con 90 en 1709 us: con el limite [10, 170] no llegaba unos 30 grados al extremo bajo y desde 163 empujaba contra el tope alto. Ahora [10, 170] da 611 a 2389 us. Supone servos de 500 a 2500 us y oscilador del PCA9685 de 25 MHz: si un osciloscopio muestra otro pulso, ajustar `PULSO_MIN_US`, `PULSO_MAX_US` o `PCA_OSCILADOR_HZ`. Si funciona, unir a `main` y publicar como v3.2.
+1. Unir `exp/servos-microsegundos` a `main` y publicar la v3.2 como release oficial (hoy es la prerelease `prueba-servos-us-2026-12-05`).
+2. Pivote: fallaba por hardware, no por software (confirmado por el equipo el 2026-12-05). Se revirtio el arreglo de software de la rama `fix/pivote`. La prerelease `prueba-pivote-2026-11-30` se borro el 2026-12-05.
+3. Angulos medidos en el rover (2026-12-05): con firmware v3.1, adelante `92,94,94,94` y pivote `44,141,146,45`. Con firmware v3.0 (etiqueta `estable-2026-12-05`) son los mismos pulsos: `73,75,75,75` y `24,123,128,25`.
+4. Calibracion en us: [10, 170] da 611 a 2389 us. Supone servos de 500 a 2500 us y oscilador del PCA9685 de 25 MHz. Si un osciloscopio muestra otro pulso, ajustar `PULSO_MIN_US`, `PULSO_MAX_US` o `PCA_OSCILADOR_HZ` y convertir los angulos de `HMI_Rover.py` al mismo pulso.
 5. Release v3.1 publicada a mano el 2026-11-06 (Actions bloqueado por un problema de facturacion de la cuenta). Cuando se destrabe, las siguientes las arma `.github/workflows/release.yml`.
 6. Confirmar el modelo de servo. Determina la corriente del riel de servos: MG996R requiere un regulador de al menos 10 A.
 7. Vigilar la temperatura de los L9110S en rampa: cada canal maneja un motor y admite unos 0,8 A continuos.
