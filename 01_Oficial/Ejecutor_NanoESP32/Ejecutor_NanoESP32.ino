@@ -1,6 +1,6 @@
 /*
  * ROVER LUNAR - FIRMWARE EJECUTOR (Arduino Nano ESP32, a bordo del rover)
- * Version: v3.0
+ * Version: v3.1
  *
  * Cadena de control:  HMI (PC) --USB--> TRANSMISOR --WiFi UDP--> EJECUTOR
  *
@@ -20,12 +20,16 @@
  *   7. Potencia WiFi reducida, sin AP propio y con telemetria de baja frecuencia.
  *   8. Limite de angulo [10, 170]: un pulso fuera de rango deja al servo forzando
  *      contra su tope mecanico, consumiendo corriente de bloqueo.
+ *
+ * Angulo de servo (desde v3.1): 0..180 grados = PULSO_MIN_US..PULSO_MAX_US (500..2500 us),
+ * con 90 = 1500 us, el neutro del servo. Hasta v3.0 se usaban ticks fijos (150..550) que
+ * daban 732..2686 us y 90 = 1709 us: los angulos medidos con v3.0 no valen en v3.1.
  *   Esto reduce el pico pero no reemplaza una alimentacion correcta: ver
  *   03_Documentacion_y_Guias/Esquematicos/ESQUEMATICO_NANO_ESP32.md.
  *
  * Protocolo USB (115200 bps, opcional, para la HMI Debug):
  *   PC -> placa:  IDENT | PING
- *   placa -> PC:  ID:NANO_ESP32:RX:v3.0
+ *   placa -> PC:  ID:NANO_ESP32:RX:v3.1
  *                 PONG:RX
  *                 BOOT,causa,reinicios
  *                 RX,seq,izq,der,s1,s2,s3,s4,dt_ms,aIzq,aDer,a1,a2,a3,a4
@@ -50,7 +54,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define VERSION_FW "v3.0"
+#define VERSION_FW "v3.1"
 
 // ---------------------------------------------------------------------------
 // Puente H: 0 = L9110S (el montado en el rover), 1 = L298N
@@ -118,8 +122,13 @@ const int ANGULO_CENTRO = 90;
 // PCA9685
 // ---------------------------------------------------------------------------
 const uint8_t PCA_DIRECCION = 0x40;
-const int SERVO_TICKS_0 = 150;    // Calibracion validada en banco con los servos actuales
-const int SERVO_TICKS_180 = 550;
+const uint32_t PCA_OSCILADOR_HZ = 25000000;  // Nominal. Varia entre chips (23..27 MHz):
+                                             // si el pulso medido no coincide, ajustar aca
+const int PCA_FRECUENCIA_HZ = 50;
+const uint32_t PCA_PERIODO_US = 1000000UL / PCA_FRECUENCIA_HZ;
+const uint16_t PCA_TICKS_PERIODO = 4096;
+const int PULSO_MIN_US = 500;    // Pulso para 0 grados
+const int PULSO_MAX_US = 2500;   // Pulso para 180 grados
 const uint16_t FASE_CANAL[4] = {0, 1024, 2048, 3072};  // Pulsos sin superposicion
 
 // ---------------------------------------------------------------------------
@@ -300,7 +309,8 @@ void escribirServo(int canal, int angulo) {
     return;
   }
   angulo = constrain(angulo, ANGULO_MIN, ANGULO_MAX);
-  uint16_t ticks = (uint16_t)map(angulo, 0, 180, SERVO_TICKS_0, SERVO_TICKS_180);
+  uint32_t us = (uint32_t)map(angulo, 0, 180, PULSO_MIN_US, PULSO_MAX_US);
+  uint16_t ticks = (uint16_t)((us * PCA_TICKS_PERIODO + PCA_PERIODO_US / 2) / PCA_PERIODO_US);
   uint16_t inicio = FASE_CANAL[canal];
   pca.setPWM(canal, inicio, inicio + ticks);
 }
@@ -520,7 +530,8 @@ void setup() {
   pcaOk = (Wire.endTransmission() == 0);
   if (pcaOk) {
     pca.begin();
-    pca.setPWMFreq(50);
+    pca.setOscillatorFrequency(PCA_OSCILADOR_HZ);
+    pca.setPWMFreq(PCA_FRECUENCIA_HZ);
   }
 
   char linea[32];

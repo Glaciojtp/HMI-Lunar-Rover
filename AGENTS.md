@@ -87,6 +87,8 @@ Los GPIO 14, 25, 26, 27, 32 y 33 de versiones anteriores son numeracion de ESP32
 
 **Transmisor y ejecutor por UDP:** binario `PaqueteControl` (13 bytes) y `PaqueteTelemetria` (34 bytes), con CRC-8.
 
+**Angulo de servo (desde v3.1):** 0 a 180 grados = `PULSO_MIN_US` a `PULSO_MAX_US` (500 a 2500 us) en el ejecutor, con 90 = 1500 us. Los angulos de direccion medidos en el rover estan en `SERVOS_ADELANTE` y `SERVOS_PIVOTE` de `HMI_Rover.py`: si cambia la calibracion, hay que convertirlos al mismo pulso y subir `VERSION_FW`.
+
 Un cambio de protocolo se hace a la vez en los dos `.ino` y en `HMI_Rover.py`, y sube `VERSION_FW`. Las pruebas verifican que las estructuras y los formatos coincidan.
 
 ---

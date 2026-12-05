@@ -30,8 +30,8 @@ try:
 except ImportError:
     tk = None
 
-VERSION_HMI = "v3.1.1"  # Angulos medidos en el rover, firmwares v3.0
-VERSION_FIRMWARE = "v3.0"  # Version del protocolo de las placas
+VERSION_HMI = "v3.2"
+VERSION_FIRMWARE = "v3.1"  # Version del protocolo de las placas. v3.1: angulos en us calibrados
 BAUDIOS = 115200
 PERIODO_ENVIO_S = 0.05  # 20 Hz. El transmisor frena si deja de recibir durante 500 ms
 TELEMETRIA_VIGENTE_S = 1.0
@@ -42,12 +42,12 @@ ANGULO_MAX = 170
 ANGULO_CENTRO = 90  # Centro nominal del protocolo. El ejecutor centra aca en el failsafe
 FACTOR_GIRO = 0.7  # Rueda interior en giro Ackermann
 
-# Angulos S1..S4 medidos en el rover por el equipo (2026-12-05), con los sliders de MANUAL.
-# "Adelante" no es 90: con la calibracion del ejecutor (SERVO_TICKS_0/180) 90 sale en
-# unos 1709 us y el neutro del servo (1500 us) queda cerca de 70. Si se recalibran los
-# pulsos del ejecutor, estos numeros cambian.
-SERVOS_ADELANTE = (73, 75, 75, 75)
-SERVOS_PIVOTE = (24, 123, 128, 25)
+# Angulos S1..S4 medidos en el rover por el equipo (2026-12-05) y convertidos a la
+# calibracion del ejecutor v3.1 (0..180 = 500..2500 us, 90 = 1500 us). Con v3.0 eran
+# adelante 73,75,75,75 y pivote 24,123,128,25: mismo pulso, salvo 1 tick (5 us) en 44 y 146.
+# Requieren el ejecutor v3.1: con v3.0 cada angulo sale unos 19 grados corrido.
+SERVOS_ADELANTE = (92, 94, 94, 94)
+SERVOS_PIVOTE = (44, 141, 146, 45)
 # Giros respecto de SERVOS_ADELANTE. Mayor angulo = rueda hacia la izquierda.
 GIRO_ACKERMANN = 30
 GIRO_CRAB = 45

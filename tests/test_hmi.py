@@ -57,7 +57,7 @@ class TestProtocolo(unittest.TestCase):
         self.assertEqual(c.linea(), "CMD,255,-255,10,170,90,90\n")
 
     def test_parsea_todos_los_tipos(self):
-        self.assertEqual(hmi.parsear_linea("ID:NANO_ESP32:TX:v3.0").datos["rol"], "TX")
+        self.assertEqual(hmi.parsear_linea("ID:NANO_ESP32:TX:v3.1").datos["rol"], "TX")
         self.assertEqual(hmi.parsear_linea("TX,5,10,-10,90,91,92,93,1").datos["s4"], 93)
         self.assertEqual(hmi.parsear_linea("RX,5,10,-10,90,91,92,93,50,4,-4,90,90,90,90").datos["apl_der"], -4)
         self.assertEqual(hmi.parsear_linea(TLM).datos["rssi"], -55)
@@ -93,38 +93,38 @@ class TestCinematica(unittest.TestCase):
 
     def test_reposo_centra_servos_y_para_motores(self):
         self.assertEqual(self.consigna()[1], hmi.Consigna())
-        self.assertEqual(self.consigna()[1].linea(), "CMD,0,0,73,75,75,75\n")
+        self.assertEqual(self.consigna()[1].linea(), "CMD,0,0,92,94,94,94\n")
 
     def test_angulos_medidos_en_el_rover(self):
-        self.assertEqual(hmi.SERVOS_ADELANTE, (73, 75, 75, 75))
-        self.assertEqual(self.consigna("q")[1].linea(), "CMD,0,0,24,123,128,25\n")
+        self.assertEqual(hmi.SERVOS_ADELANTE, (92, 94, 94, 94))
+        self.assertEqual(self.consigna("q")[1].linea(), "CMD,0,0,44,141,146,45\n")
 
     def test_direccion_sola_orienta_ruedas_sin_mover_motores(self):
-        for tecla, servos in (("a", (103, 105, 45, 45)), ("d", (43, 45, 105, 105)),
-                              ("q", (24, 123, 128, 25)), ("e", (24, 123, 128, 25))):
+        for tecla, servos in (("a", (122, 124, 64, 64)), ("d", (62, 64, 124, 124)),
+                              ("q", (44, 141, 146, 45)), ("e", (44, 141, 146, 45))):
             etiqueta, c = self.consigna(tecla)
             self.assertEqual((c.izq, c.der, c.servos), (0, 0, servos), tecla)
             self.assertIn("detenido", etiqueta)
         _, c = self.consigna("a", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (0, 0, (118, 120, 120, 120)))
+        self.assertEqual((c.izq, c.der, c.servos), (0, 0, (137, 139, 139, 139)))
 
     def test_giro_ackermann_con_traccion(self):
         _, c = self.consigna("a", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (140, 100, (103, 105, 45, 45)))
+        self.assertEqual((c.izq, c.der, c.servos), (140, 100, (122, 124, 64, 64)))
         _, c = self.consigna("d", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (200, 70, (43, 45, 105, 105)))
+        self.assertEqual((c.izq, c.der, c.servos), (200, 70, (62, 64, 124, 124)))
         _, c = self.consigna("a", "s")
-        self.assertEqual((c.izq, c.der, c.servos), (-140, -100, (103, 105, 45, 45)))
+        self.assertEqual((c.izq, c.der, c.servos), (-140, -100, (122, 124, 64, 64)))
 
     def test_cangrejo_con_traccion(self):
         _, c = self.consigna("a", "w", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (200, 100, (118, 120, 120, 120)))
+        self.assertEqual((c.izq, c.der, c.servos), (200, 100, (137, 139, 139, 139)))
         _, c = self.consigna("d", "s", modo="CRAB")
-        self.assertEqual((c.izq, c.der, c.servos), (-200, -100, (28, 30, 30, 30)))
+        self.assertEqual((c.izq, c.der, c.servos), (-200, -100, (47, 49, 49, 49)))
 
     def test_pivote_con_traccion(self):
         etiqueta, c = self.consigna("q", "w")
-        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, (24, 123, 128, 25)))
+        self.assertEqual((c.izq, c.der, c.servos), (-200, 100, (44, 141, 146, 45)))
         self.assertEqual(etiqueta, "AVANCE + PIVOTE IZQ")
         self.assertEqual(self.motores("e", "w"), (200, -100))
         self.assertEqual(self.motores("q", "s"), (200, -100))
@@ -136,7 +136,7 @@ class TestCinematica(unittest.TestCase):
 
     def test_prioridad_de_direccion(self):
         self.assertEqual(self.motores("a", "q", "w"), (-200, 100))
-        self.assertEqual(self.consigna("a", "d")[1].servos, (103, 105, 45, 45))
+        self.assertEqual(self.consigna("a", "d")[1].servos, (122, 124, 64, 64))
 
     def test_espacio_prevalece(self):
         self.assertEqual(self.consigna("w", "space")[1], hmi.Consigna())
@@ -147,8 +147,8 @@ class TestCinematica(unittest.TestCase):
     def test_inversiones(self):
         _, c = self.consigna("w", invertir_izq=True)
         self.assertEqual((c.izq, c.der), (-200, 100))
-        self.assertEqual(self.consigna("a", invertir_servos=True)[1].servos, (43, 45, 105, 105))
-        self.assertEqual(self.consigna("q", invertir_servos=True)[1].servos, (122, 27, 22, 125))
+        self.assertEqual(self.consigna("a", invertir_servos=True)[1].servos, (62, 64, 124, 124))
+        self.assertEqual(self.consigna("q", invertir_servos=True)[1].servos, (140, 47, 42, 143))
         _, c = self.consigna("q", "w", invertir_der=True)
         self.assertEqual((c.izq, c.der), (-200, -100))
 
@@ -169,16 +169,16 @@ class TestEstadoEnlace(unittest.TestCase):
 
     def test_cadena_completa_correcta(self):
         self.est.registrar_usb(True, "COM4")
-        self.recibir("ID:NANO_ESP32:TX:v3.0")
+        self.recibir("ID:NANO_ESP32:TX:v3.1")
         self.recibir("LINK,1,1,100")
         self.recibir(TLM)
         self.assertEqual(set(self.niveles().values()), {"ok"})
 
     def test_placa_equivocada_y_version_vieja(self):
         self.est.registrar_usb(True, "COM4")
-        self.recibir("ID:NANO_ESP32:RX:v3.0")
+        self.recibir("ID:NANO_ESP32:RX:v3.1")
         self.assertEqual(self.niveles()["Transmisor"], "falla")
-        self.recibir("ID:NANO_ESP32:TX:v2.3")
+        self.recibir("ID:NANO_ESP32:TX:v3.0")  # Firmware anterior a la calibracion en us
         self.assertEqual(self.niveles()["Transmisor"], "aviso")
 
     def test_telemetria_vencida_se_marca_como_falla(self):
@@ -360,9 +360,9 @@ class TestInterfaces(unittest.TestCase):
         self.bombear(1.0)
         comandos = [x for x in self.puerto.escrito if x.startswith("CMD")]
         self.assertGreaterEqual(len(comandos), 15)  # Antes solo se enviaba al cambiar la tecla
-        self.assertTrue(all(x == "CMD,180,170,73,75,75,75\n" for x in comandos))
+        self.assertTrue(all(x == "CMD,180,170,92,94,94,94\n" for x in comandos))
 
-        self.puerto.lineas.put("ID:NANO_ESP32:TX:v3.0")
+        self.puerto.lineas.put("ID:NANO_ESP32:TX:v3.1")
         self.puerto.lineas.put("LINK,1,1,50")
         self.puerto.lineas.put("TX,7,180,170,90,90,90,90,1")
         self.puerto.lineas.put(TLM)
@@ -397,8 +397,8 @@ class TestInterfaces(unittest.TestCase):
             app.combo[rol].set(puerto)
             app.alternar(rol)
         self.bombear(0.3)
-        puertos["COM1"].lineas.put("ID:NANO_ESP32:TX:v3.0")
-        puertos["COM2"].lineas.put("ID:NANO_ESP32:RX:v3.0")
+        puertos["COM1"].lineas.put("ID:NANO_ESP32:TX:v3.1")
+        puertos["COM2"].lineas.put("ID:NANO_ESP32:RX:v3.1")
         for seq in range(1, 11):
             puertos["COM1"].lineas.put(f"TX,{seq},100,100,90,90,90,90,1")
             puertos["COM2"].lineas.put(f"RX,{seq},100,100,90,90,90,90,50,80,80,90,90,90,90")

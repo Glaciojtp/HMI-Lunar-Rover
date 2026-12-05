@@ -1,4 +1,4 @@
-# Esquematico vigente: dos Arduino Nano ESP32 (v3.0)
+# Esquematico vigente: dos Arduino Nano ESP32 (v3.0, sin cambios de cableado en v3.1)
 
 ## Transmisor
 

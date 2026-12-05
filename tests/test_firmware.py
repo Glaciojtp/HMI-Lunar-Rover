@@ -51,7 +51,9 @@ def trama(seq, izq=0, der=0, servos=(90, 90, 90, 90), flags=0, crc_ok=True):
 
 
 def angulo_a_ticks(angulo):
-    return (angulo * 400) // 180 + 150
+    """Calibracion v3.1: 0..180 grados = 500..2500 us, en ticks del PCA9685 a 50 Hz."""
+    us = 500 + (angulo * 2000) // 180
+    return (us * 4096 + 10000) // 20000
 
 
 class Binario:
@@ -181,6 +183,18 @@ class TestEjecutor(unittest.TestCase):
         self.assertEqual(ticks[2], angulo_a_ticks(170))
         self.assertEqual(ticks[3], angulo_a_ticks(10))
 
+    def test_calibracion_de_pulsos_en_microsegundos(self):
+        # 4096 ticks en 20 ms: un tick son 4,88 us. 90 grados debe ser el neutro (1500 us)
+        # y el limite [10, 170] debe quedar dentro de 500..2500 us, lejos de los topes.
+        ev = ejecutar(INO_RX, ejecutor_operando(*stream(1, 80, servos=(90, 10, 170, 92))), L298N)
+        us = {}
+        for t, canal, on, off in pca(ev):
+            us[canal] = (off - on) * 20000 / 4096
+        self.assertAlmostEqual(us[0], 1500, delta=5)
+        self.assertAlmostEqual(us[1], 611, delta=5)
+        self.assertAlmostEqual(us[2], 2389, delta=5)
+        self.assertAlmostEqual(us[3], 1523, delta=5)  # Adelante de S1 medido con v3.0 (73)
+
     def test_crc_incorrecto_no_mueve_nada_y_se_cuenta(self):
         ev = ejecutar(INO_RX, ejecutor_operando(f"U {trama(1, izq=200, crc_ok=False)}", "A 300"), L298N)
         self.assertTrue(all(v == 0 for _, v in pwm(ev, ENA)))
@@ -247,7 +261,7 @@ class TestTransmisor(unittest.TestCase):
         ev = ejecutar(INO_TX, ["I", "S IDENT", "S PING", "A 5"])
         textos = [e for _, e in ev]
         self.assertIn("WIFI softAP ROVER_NET 6 0 1", textos)
-        self.assertIn("SER ID:NANO_ESP32:TX:v3.0", textos)
+        self.assertIn("SER ID:NANO_ESP32:TX:v3.1", textos)
         self.assertIn("SER PONG:TX", textos)
 
     def test_retransmite_a_20_hz_fijos(self):

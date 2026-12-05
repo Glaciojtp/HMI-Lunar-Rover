@@ -1,6 +1,6 @@
 /*
  * ROVER LUNAR - FIRMWARE TRANSMISOR (Arduino Nano ESP32, conectado a la PC)
- * Version: v3.0
+ * Version: v3.1
  *
  * Cadena de control:  HMI (PC) --USB--> TRANSMISOR --WiFi UDP--> EJECUTOR
  *
@@ -15,7 +15,7 @@
  *
  * Protocolo USB (115200 bps, lineas de texto):
  *   PC -> placa:  CMD,izq,der,s1,s2,s3,s4 | STOP | IDENT | PING
- *   placa -> PC:  ID:NANO_ESP32:TX:v3.0
+ *   placa -> PC:  ID:NANO_ESP32:TX:v3.1
  *                 PONG:TX
  *                 TX,seq,izq,der,s1,s2,s3,s4,ok       (una linea por trama)
  *                 LINK,clientes,hmi,edad_tlm_ms       (1 Hz)
@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define VERSION_FW "v3.0"
+#define VERSION_FW "v3.1"
 
 // ---------------------------------------------------------------------------
 // Red

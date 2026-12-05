@@ -15,6 +15,20 @@ Un solo archivo activo por pieza, editado en el lugar. Los experimentos van en r
 
 ## Historial de Versiones
 
+### [v3.2 sin publicar] - 2026-12-05 (rama `exp/servos-microsegundos`, compilada y verificada en PC, pendiente de prueba en el rover)
+
+#### Firmware v3.1
+- Ejecutor: el angulo de servo se convierte a microsegundos: 0 a 180 grados = 500 a 2500 us (`PULSO_MIN_US`, `PULSO_MAX_US`), con 90 = 1500 us, el neutro del servo. Antes los ticks fijos 150 a 550 daban 732 a 2686 us, con 90 en 1709 us: el extremo bajo no se alcanzaba (unos 30 grados) y desde 163 el servo empujaba contra el tope alto. El limite [10, 170] da ahora 611 a 2389 us.
+- Ejecutor: oscilador del PCA9685 explicito (`PCA_OSCILADOR_HZ`, 25 MHz nominal) para poder corregirlo si se mide.
+- `VERSION_FW` pasa a v3.1 en las dos placas: el formato de las tramas no cambia, pero el significado del angulo si. El failsafe y el arranque centran en 90, que ahora es casi el adelante medido.
+
+#### HMI v3.2
+- Angulos medidos convertidos al mismo pulso: adelante `92,94,94,94` (antes `73,75,75,75`) y pivote `44,141,146,45` (antes `24,123,128,25`). Coinciden tick a tick salvo 44 y 146, a 1 tick (5 us, menos de medio grado).
+- Requiere firmwares v3.1. Con v3.0 el semaforo del transmisor muestra aviso de version.
+
+#### Respaldo
+- Etiqueta `estable-2026-12-05`: firmwares v3.0 y HMI v3.1.1 con los angulos medidos, para volver si la prueba falla.
+
 ### [v3.1.1] - 2026-12-05 (etiqueta `estable-2026-12-05`, verificado en PC, pendiente de prueba en el rover)
 
 #### HMI

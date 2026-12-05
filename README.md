@@ -116,12 +116,14 @@ La red la crea el transmisor porque se alimenta del USB: así el ejecutor no car
 | Transmisor a ejecutor | WiFi UDP, puerto 4210 | Binario de 13 bytes, con secuencia y CRC-8 |
 | Ejecutor a transmisor | WiFi UDP, puerto 4210 | Binario de 34 bytes, con CRC-8 |
 
+Desde v3.1 el angulo de servo es un pulso calibrado: 0 a 180 grados equivalen a 500 a 2500 us y 90 es el neutro (1500 us). La HMI v3.2 necesita los firmwares v3.1; con v3.0 cada angulo sale unos 19 grados corrido.
+
 <details>
 <summary><strong>Ver los mensajes que las placas envían a la PC</strong></summary>
 
 | Mensaje | Origen | Contenido |
 |---|---|---|
-| `ID:NANO_ESP32:TX:v3.0` | Ambas (`TX` o `RX`) | Respuesta al pedido `IDENT` |
+| `ID:NANO_ESP32:TX:v3.1` | Ambas (`TX` o `RX`) | Respuesta al pedido `IDENT` |
 | `TX,seq,izq,der,s1,s2,s3,s4,ok` | Transmisor | Cada trama emitida |
 | `LINK,clientes,hmi,edad_tlm_ms` | Transmisor | Estado del enlace, 1 vez por segundo |
 | `RX,seq,izq,der,s1,s2,s3,s4,dt_ms,aIzq,aDer,a1,a2,a3,a4` | Ejecutor | Cada trama recibida y lo aplicado |
