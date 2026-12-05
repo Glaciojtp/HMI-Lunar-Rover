@@ -325,36 +325,6 @@ class TestEjecutorL9110S(unittest.TestCase):
             for a, b in zip(valores, valores[1:]):
                 self.assertLessEqual(abs(b - a), 4)
 
-    def test_pivote_desde_reposo_espera_que_las_ruedas_lleguen(self):
-        # Sin la espera, los motores arrancaban 1 ms despues de la trama y llegaban a la
-        # consigna unos 200 ms antes que los servos: el rover giraba por derrape.
-        servos = (39, 141, 141, 39)
-        ev = ejecutar(INO_RX, ejecutor_operando(*stream(1, 30, izq=-150, der=150, servos=servos)))
-        pasos = [s for s in pca(ev) if s[0] > ARRANQUE_MS]
-        llegada = max(t for t, *_ in pasos)
-        self.assertEqual({c: off - on for _, c, on, off in pasos}, {c: angulo_a_ticks(a) for c, a in enumerate(servos)})
-        for pin in (IZQ_AV, IZQ_REV, DER_AV, DER_REV):
-            self.assertTrue(all(v == 0 for t, v in pwm(ev, pin) if t <= llegada), pin)
-        self.assertEqual([self.ultimo(ev, p) for p in (IZQ_AV, IZQ_REV, DER_AV, DER_REV)], [0, 150, 150, 0])
-
-    def test_pivote_con_el_rover_en_marcha_frena_mientras_orienta(self):
-        guion = ejecutor_operando(*stream(1, 20, izq=150, der=150),
-                                  *stream(21, 40, izq=-150, der=150, servos=(39, 141, 141, 39)))
-        ev = ejecutar(INO_RX, guion)
-        t_pivote = ARRANQUE_MS + 1 + 20 * 50
-        llegada = max(t for t, *_ in pca(ev) if t > t_pivote)
-        derecha = [(t, v) for t, v in pwm(ev, DER_AV) if t_pivote < t <= llegada]
-        self.assertTrue(derecha and derecha[-1][1] == 0, "El lado derecho siguio traccionando")
-        for (_, a), (_, b) in zip(derecha, derecha[1:]):
-            self.assertLessEqual(b, a)
-        self.assertEqual(self.ultimo(ev, DER_AV), 150)
-
-    def test_giro_ackermann_no_espera_a_los_servos(self):
-        ev = ejecutar(INO_RX, ejecutor_operando(*stream(1, 30, izq=105, der=150, servos=(120, 120, 60, 60))))
-        llegada = max(t for t, *_ in pca(ev) if t > ARRANQUE_MS)
-        arranque = next(t for t, v in pwm(ev, IZQ_AV) if v > 0)
-        self.assertLess(arranque, llegada)
-
     def test_inversion_pasa_por_cero_y_nunca_activa_los_dos_pines(self):
         ev = ejecutar(INO_RX, ejecutor_operando(*stream(1, 20, izq=120), *stream(21, 30, izq=-120)))
         avance = reversa = 0

@@ -2,7 +2,7 @@
 
 Lectura obligatoria al iniciar una sesion, junto con `AGENTS.md` y `CHANGELOG.md`. Actualizar al terminar cada bloque de trabajo. Sin emojis.
 
-Ultima actualizacion: 2026-11-30 (rama `fix/pivote`).
+Ultima actualizacion: 2026-11-06.
 
 ## Estado
 
@@ -16,7 +16,7 @@ Ultima actualizacion: 2026-11-30 (rama `fix/pivote`).
 ## Tareas inmediatas
 
 1. Probar en el rover el mando v3.1: direccion sola sin movimiento, `A`/`D` + `W`/`S`, y pivote con `Q`/`E` + `W`/`S`.
-2. El pivote no funciona en el rover (informado el 2026-11-26). Diagnostico y correccion propuesta en la rama `fix/pivote`, sin unir a `main`: `03_Documentacion_y_Guias/Simulaciones/pivote-2026-11-26.md`. Seguir la lista de verificacion de la seccion 5: primero confirmar que con Q las ruedas forman una "O" y no una "X", despues flashear el ejecutor de la rama y medir la semi-batalla y la semi-trocha. Para la prueba hay una prerelease en GitHub (`prueba-pivote-2026-11-30`, 2026-11-30) con `HMI_Rover_v3.1.exe` (main), `HMI_Rover_pivote.exe` (rama) y el firmware de la rama; el arreglo principal esta en el ejecutor, asi que sin flashearlo el pivote solo cambia los angulos.
+2. Si el pivote no gira con los motores en marcha (la HMI muestra PWM aplicado distinto de cero), revisar los angulos de pivote en `calcular_consigna`: con ruedas radiales en vez de tangenciales el rover se traba.
 3. Release v3.1 publicada a mano el 2026-11-06 (Actions bloqueado por un problema de facturacion de la cuenta). Cuando se destrabe, las siguientes las arma `.github/workflows/release.yml`.
 4. Confirmar el modelo de servo. Determina la corriente del riel de servos: MG996R requiere un regulador de al menos 10 A.
 5. Vigilar la temperatura de los L9110S en rampa: cada canal maneja un motor y admite unos 0,8 A continuos.
